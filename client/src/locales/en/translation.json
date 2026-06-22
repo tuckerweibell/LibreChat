@@ -1923,5 +1923,14 @@
   "com_ui_zoom_in": "Zoom in",
   "com_ui_zoom_level": "Zoom level",
   "com_ui_zoom_out": "Zoom out",
+  "com_ui_confirm_link": "Open external link",
+  "com_ui_confirm_link_warning": "You're leaving LibreChat to visit an external link:",
+  "com_ui_show_image": "Show Image",
+  "com_ui_open_link": "Open link",
+  "com_ui_confirm_image": "Load external image",
+  "com_ui_confirm_image_warning": "This image will be loaded from an external source:",
+  "com_ui_confirm_link_note": "Verify that this link does not contain any sensitive conversation data.",
+  "com_ui_confirm_image_note": "Verify that this URL does not contain any sensitive conversation data.",
+  "com_ui_load_image": "Load image",
   "com_user_message": "You"
 }

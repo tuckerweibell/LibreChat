@@ -1218,6 +1218,10 @@ export const interfaceSchema = z
       .optional(),
     fileSearch: z.boolean().optional(),
     fileCitations: z.boolean().optional(),
+    confirmLinks: z.boolean().optional(),
+    confirmLinksNote: z.string().optional(),
+    confirmImages: z.boolean().optional(),
+    confirmImagesNote: z.string().optional(),
     /** Tool keys (and `'mcp'` or an MCP server name) pinned to the prompt bar by default */
     defaultPinnedTools: z.array(z.string()).optional(),
     buildInfo: z.boolean().optional(),
@@ -1294,6 +1298,8 @@ export const interfaceSchema = z
     },
     fileSearch: true,
     fileCitations: true,
+    confirmLinks: false,
+    confirmImages: false,
     buildInfo: true,
     remoteAgents: {
       use: false,

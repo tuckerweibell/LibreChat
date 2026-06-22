@@ -1,11 +1,11 @@
-import React, { memo, useMemo, useRef, useEffect } from 'react';
+import React, { memo, useState, useMemo, useRef, useEffect } from 'react';
 import { useRecoilValue } from 'recoil';
-import { useToastContext } from '@librechat/client';
+import { OGDialog, OGDialogTemplate, useToastContext } from '@librechat/client';
 import { PermissionTypes, Permissions, apiBaseUrl } from 'librechat-data-provider';
 import Mermaid, { MermaidErrorBoundary } from '~/components/Messages/Content/Mermaid';
 import CodeBlock from '~/components/Messages/Content/CodeBlock';
 import useHasAccess from '~/hooks/Roles/useHasAccess';
-import { useFileDownload } from '~/data-provider';
+import { useFileDownload, useGetStartupConfig } from '~/data-provider';
 import { useCodeBlockContext } from '~/Providers';
 import { handleDoubleClick, triggerDownload } from '~/utils';
 import { useLocalize } from '~/hooks';
@@ -109,6 +109,9 @@ export const a: React.ElementType = memo(function MarkdownAnchor({ href, childre
   const user = useRecoilValue(store.user);
   const { showToast } = useToastContext();
   const localize = useLocalize();
+  const { data: startupConfig } = useGetStartupConfig();
+  const confirmLinks = startupConfig?.interface?.confirmLinks === true;
+  const confirmLinksNote = startupConfig?.interface?.confirmLinksNote;
 
   const {
     file_id = '',
@@ -130,11 +133,51 @@ export const a: React.ElementType = memo(function MarkdownAnchor({ href, childre
   const { refetch: downloadFile } = useFileDownload(user?.id ?? '', file_id, { direct: false });
   const props: { target?: string; onClick?: React.MouseEventHandler } = { target: '_blank' };
 
+  const [showLinkDialog, setShowLinkDialog] = useState(false);
+
   if (!file_id || !filename) {
+    if (!confirmLinks) {
+      return (
+        <a href={href} target="_blank" rel="noopener noreferrer">
+          {children}
+        </a>
+      );
+    }
     return (
-      <a href={href} {...props}>
-        {children}
-      </a>
+      <>
+        <a
+          href={href}
+          onClick={(e) => {
+            e.preventDefault();
+            setShowLinkDialog(true);
+          }}
+          rel="noopener noreferrer"
+          {...props}
+        >
+          {children}
+        </a>
+        <OGDialog open={showLinkDialog} onOpenChange={setShowLinkDialog}>
+          <OGDialogTemplate
+            title={localize('com_ui_confirm_link')}
+            className="max-w-[450px]"
+            main={
+              <div className="space-y-2 text-sm text-text-secondary">
+                <p>{localize('com_ui_confirm_link_warning')}</p>
+                <p className="break-all rounded bg-surface-tertiary px-3 py-2 font-mono text-xs text-text-primary">
+                  {href}
+                </p>
+                <p className="text-xs italic text-text-tertiary">
+                  {confirmLinksNote ?? localize('com_ui_confirm_link_note')}
+                </p>
+              </div>
+            }
+            selection={{
+              selectHandler: () => window.open(href, '_blank', 'noopener,noreferrer'),
+              selectText: localize('com_ui_open_link'),
+            }}
+          />
+        </OGDialog>
+      </>
     );
   }
 
@@ -213,6 +256,11 @@ export const img: React.ElementType = memo(function MarkdownImage({
   className,
   style,
 }: TImageProps) {
+  const [loaded, setLoaded] = useState(false);
+  const { data: startupConfig } = useGetStartupConfig();
+  const confirmImages = startupConfig?.interface?.confirmImages === true;
+  const confirmImagesNote = startupConfig?.interface?.confirmImagesNote;
+  const localize = useLocalize();
   // Get the base URL from the API endpoints
   const baseURL = apiBaseUrl();
 
@@ -228,6 +276,45 @@ export const img: React.ElementType = memo(function MarkdownImage({
     // Prepend base URL to the image path
     return `${baseURL}${src}`;
   }, [src, baseURL]);
+
+  const [showImageDialog, setShowImageDialog] = useState(false);
+
+  if (confirmImages && !loaded) {
+    return (
+      <>
+        <button
+          onClick={() => setShowImageDialog(true)}
+          className="my-1 flex h-32 w-64 items-center justify-center rounded-xl border border-border-medium bg-surface-primary text-sm text-text-secondary hover:border-border-heavy"
+        >
+          {localize('com_ui_show_image')}
+        </button>
+        <OGDialog open={showImageDialog} onOpenChange={setShowImageDialog}>
+          <OGDialogTemplate
+            title={localize('com_ui_confirm_image')}
+            className="max-w-[450px]"
+            main={
+              <div className="space-y-2 text-sm text-text-secondary">
+                <p>{localize('com_ui_confirm_image_warning')}</p>
+                <p className="break-all rounded bg-surface-tertiary px-3 py-2 font-mono text-xs text-text-primary">
+                  {fixedSrc}
+                </p>
+                <p className="text-xs italic text-text-tertiary">
+                  {confirmImagesNote ?? localize('com_ui_confirm_image_note')}
+                </p>
+              </div>
+            }
+            selection={{
+              selectHandler: () => {
+                setLoaded(true);
+                setShowImageDialog(false);
+              },
+              selectText: localize('com_ui_load_image'),
+            }}
+          />
+        </OGDialog>
+      </>
+    );
+  }
 
   return <img src={fixedSrc} alt={alt} title={title} className={className} style={style} />;
 });
